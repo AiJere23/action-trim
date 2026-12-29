@@ -94,6 +94,66 @@ def _find_block_end(lines: List[str], start_idx: int, parent_indent: int) -> int
     return last_meaningful
 
 
+def _split_top_level_flow_pairs(raw: str) -> Dict[str, str]:
+    """Parse top-level `key: value` entries inside a YAML flow mapping `{ ... }`."""
+    inner = raw.strip()
+    if inner.startswith("{") and inner.endswith("}"):
+        inner = inner[1:-1].strip()
+    if not inner:
+        return {}
+
+    parts: List[str] = []
+    cur: List[str] = []
+    depth_brace = 0
+    depth_bracket = 0
+    in_single = False
+    in_double = False
+
+    for ch in inner:
+        if ch == "'" and not in_double:
+            in_single = not in_single
+        elif ch == '"' and not in_single:
+            in_double = not in_double
+        elif not in_single and not in_double:
+            if ch == "{":
+                depth_brace += 1
+            elif ch == "}":
+                depth_brace = max(0, depth_brace - 1)
+            elif ch == "[":
+                depth_bracket += 1
+            elif ch == "]":
+                depth_bracket = max(0, depth_bracket - 1)
+            elif ch == "," and depth_brace == 0 and depth_bracket == 0:
+                parts.append("".join(cur).strip())
+                cur = []
+                continue
+        cur.append(ch)
+    if cur:
+        parts.append("".join(cur).strip())
+
+    result: Dict[str, str] = {}
+    for part in parts:
+        if ":" not in part:
+            continue
+        k, v = part.split(":", 1)
+        result[_strip_quotes(k.strip())] = v.strip()
+    return result
+
+
+def _apply_event_flow_filters(trigger: TriggerInfo, event_name: str, flow_val: str) -> None:
+    if not (flow_val.startswith("{") and flow_val.endswith("}")):
+        return
+    sub = _split_top_level_flow_pairs(flow_val)
+    if "branches" in sub or "branches-ignore" in sub:
+        trigger.event_has_branches[event_name] = True
+    if "paths" in sub:
+        trigger.event_has_paths[event_name] = True
+    if "paths-ignore" in sub:
+        trigger.event_has_paths_ignore[event_name] = True
+    if "tags" in sub or "tags-ignore" in sub:
+        trigger.event_has_tags[event_name] = True
+
+
 def _parse_on_block(lines: List[str], on_idx: int, rest: str) -> TriggerInfo:
     on_line_no = on_idx + 1
     cleaned = _strip_inline_comment(rest).strip()
@@ -103,6 +163,10 @@ def _parse_on_block(lines: List[str], on_idx: int, rest: str) -> TriggerInfo:
         if cleaned.startswith("["):
             for ev in _parse_inline_list(cleaned):
                 trigger.events[ev] = on_line_no
+        elif cleaned.startswith("{") and cleaned.endswith("}"):
+            for ev, ev_val in _split_top_level_flow_pairs(cleaned).items():
+                trigger.events[ev] = on_line_no
+                _apply_event_flow_filters(trigger, ev, ev_val)
         else:
             ev = _strip_quotes(cleaned)
             trigger.events[ev] = on_line_no
@@ -143,7 +207,9 @@ def _parse_on_block(lines: List[str], on_idx: int, rest: str) -> TriggerInfo:
                 event_indent = cur_indent
                 current_event = key
                 trigger.events[key] = idx + 1
-                if _BLOCK_SCALAR_RE.match(key_rest):
+                if key_rest.startswith("{") and key_rest.endswith("}"):
+                    _apply_event_flow_filters(trigger, key, key_rest)
+                elif _BLOCK_SCALAR_RE.match(key_rest):
                     idx, _ = _skip_block_scalar(lines, idx + 1, cur_indent)
                     continue
             elif current_event is not None and cur_indent > event_indent:
@@ -422,6 +488,15 @@ def parse_workflow(
             doc.permissions_line = idx + 1
         elif key == "concurrency":
             doc.concurrency_line = idx + 1
+            if val.startswith("{") and val.endswith("}"):
+                flow = _split_top_level_flow_pairs(val)
+                cip = _strip_quotes(flow.get("cancel-in-progress", "")).lower()
+                if cip == "true":
+                    doc.concurrency_cancel_in_progress = True
+                elif cip == "false":
+                    doc.concurrency_cancel_in_progress = False
+                idx += 1
+                continue
             end_line = _find_block_end(lines, idx + 1, 0)
             for sub_idx in range(idx + 1, end_line):
                 sub_m = _KEY_RE.match(lines[sub_idx])

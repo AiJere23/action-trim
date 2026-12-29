@@ -87,9 +87,9 @@ class BadgeAndCo2Tests(unittest.TestCase):
         self.assertIn("A+ 100/100", badge_text)
         self.assertIn("#059669", badge_text)
         self.assertIn("sample-repo", card_text)
-        self.assertIn("17/21 issues", card_text)
+        self.assertIn("16/21 issues", card_text)
         self.assertIn("~590 min/mo", card_text)
-        self.assertIn("+65 pts", card_text)
+        self.assertIn("+61 pts", card_text)
 
 
 class ClaudeModesAndSetupTests(unittest.TestCase):
