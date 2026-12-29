@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>action-trim — Hauska asennus- ja testiesittely</title>
+  <style>
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; background: #FAF9F5; color: #141413; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; }
+    main { max-width: 1040px; width: 100%; background: #FFFFFF; border: 1px solid #E2E0D8; border-radius: 18px; padding: 24px; box-shadow: 0 8px 28px rgba(20, 20, 19, 0.06); }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    h1 { margin: 0; font-size: 20px; }
+    .actions { display: flex; gap: 10px; }
+    a { text-decoration: none; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 10px; }
+    .primary { background: #D97757; color: #FFFFFF; }
+    .secondary { background: #F3F1EA; color: #141413; border: 1px solid #E2E0D8; }
+    video { width: 100%; border-radius: 12px; background: #111318; display: block; }
+    p { margin: 14px 0 0; font-size: 14px; color: #575650; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>action-trim — Asennus, testit ja --fix livenä (19s)</h1>
+      <div class="actions">
+        <a class="primary" href="action-trim-studio.html">Avaa Web Studio &rarr;</a>
+        <a class="secondary" href="action-trim-fun-demo.mp4" download>Lataa MP4</a>
+      </div>
+    </header>
+    <video controls autoplay muted loop playsinline src="action-trim-fun-demo.mp4">
+      Selaimesi ei tue HTML5-videota. <a href="action-trim-fun-demo.mp4">Lataa MP4</a> tai avaa <a href="action-trim-studio.html">Web Studio</a>.
+    </video>
+    <p>0 riippuvuutta &bull; <strong>52/52 testiä läpi</strong> &bull; <strong>25/100 (F) &rarr; 90/100 (A)</strong> 15 ms:ssa &bull; Tekoäly koodaa vapaasti, lasku pysyy kurissa.</p>
+  </main>
+</body>
+</html>

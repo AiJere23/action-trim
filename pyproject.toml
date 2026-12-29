@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "action-trim"
+version = "0.1.0"
+description = "Fast, zero-dependency linter & auto-fixer for GitHub Actions CI efficiency, speed, and cost hygiene."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+authors = [
+  { name = "AiJere23", email = "AiJere23@users.noreply.github.com" }
+]
+keywords = [
+  "github-actions",
+  "ci",
+  "linter",
+  "devtools",
+  "workflow",
+  "cost-optimization",
+  "sarif",
+  "cli",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Software Development :: Build Tools",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/AiJere23/action-trim"
+Repository = "https://github.com/AiJere23/action-trim"
+Issues = "https://github.com/AiJere23/action-trim/issues"
+
+[project.scripts]
+action-trim = "action_trim.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

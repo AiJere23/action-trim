@@ -1,0 +1,37 @@
+# Sample bloated SaaS CI workflow for demonstrating action-trim
+name: Web App CI
+on: [push, pull_request]
+
+jobs:
+  build-and-test:
+    # Runs full suite across Linux and expensive macOS runners
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v3
+        with:
+          node-version: 20
+      - name: Install and test
+        run: |
+          npm install
+          npm test
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v3
+        with:
+          name: coverage
+          path: coverage/
+
+  docker-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false

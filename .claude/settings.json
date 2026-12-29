@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(PYTHONPATH=src python3 -m unittest*)",
+      "Bash(PYTHONPATH=src python3 -m action_trim*)",
+      "Bash(python3 -m unittest*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(gh auth status*)",
+      "Bash(gh repo view*)"
+    ],
+    "deny": [
+      "Bash(rm -rf *)",
+      "Bash(git push --force*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PYTHONPATH=src python3 -m unittest discover -s tests -q"
+          }
+        ]
+      }
+    ]
+  }
+}

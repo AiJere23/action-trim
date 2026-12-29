@@ -1,0 +1,38 @@
+name: Propose or Claim a New Rule
+description: Suggest a new GitHub Actions efficiency/cost/speed rule (great for 1-file PRs!)
+title: "[Rule]: "
+labels: ["new-rule", "good first issue", "help wanted"]
+body:
+  - type: input
+    id: slug
+    attributes:
+      label: Proposed Rule Slug
+      placeholder: "e.g. missing-artifact-retention"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What CI waste or anti-pattern does this catch?
+      placeholder: "Describe the wasted runner minutes, slow build, or cost trap."
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example bad YAML vs. improved YAML
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: exceptions
+    attributes:
+      label: Known false-positive cases to skip
+      placeholder: "When should this rule NOT trigger?"
+  - type: checkboxes
+    id: autofix
+    attributes:
+      label: Auto-fixable?
+      options:
+        - label: Can be safely auto-fixed without breaking workflows
+        - label: I would like to submit a PR for this rule

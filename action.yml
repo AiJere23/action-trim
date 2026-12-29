@@ -1,0 +1,57 @@
+name: "action-trim"
+description: "Fast, zero-dependency linter for GitHub Actions CI efficiency, speed, and cost hygiene (with SARIF & Step Summary)."
+author: "AiJere23"
+branding:
+  icon: "scissors"
+  color: "green"
+
+inputs:
+  path:
+    description: "Repository root, workflows directory, or single workflow file to audit."
+    required: false
+    default: "."
+  format:
+    description: "Output format: pretty, json, sarif, or markdown."
+    required: false
+    default: "pretty"
+  fail-on:
+    description: "Minimum severity that fails the step: none, error, warning, or info."
+    required: false
+    default: "error"
+  ignore:
+    description: "Comma-separated rule IDs or slugs to ignore (e.g. AT005,AT007)."
+    required: false
+    default: ""
+  output:
+    description: "Optional file path to write the formatted report (useful for SARIF upload)."
+    required: false
+    default: ""
+  github-summary:
+    description: "Append a Markdown efficiency table to $GITHUB_STEP_SUMMARY (true/false)."
+    required: false
+    default: "true"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run action-trim
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_IGNORE: ${{ inputs.ignore }}
+        INPUT_OUTPUT: ${{ inputs.output }}
+        INPUT_GITHUB_SUMMARY: ${{ inputs.github-summary }}
+      run: |
+        ARGS=("$INPUT_PATH" "--format" "$INPUT_FORMAT" "--fail-on" "$INPUT_FAIL_ON" "--no-color")
+        if [ -n "$INPUT_IGNORE" ]; then
+          ARGS+=("--ignore" "$INPUT_IGNORE")
+        fi
+        if [ -n "$INPUT_OUTPUT" ]; then
+          ARGS+=("--output" "$INPUT_OUTPUT")
+        fi
+        if [ "$INPUT_GITHUB_SUMMARY" = "true" ]; then
+          ARGS+=("--github-summary")
+        fi
+        PYTHONPATH="${{ github.action_path }}/src" python3 -m action_trim "${ARGS[@]}"
