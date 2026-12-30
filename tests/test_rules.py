@@ -186,7 +186,7 @@ jobs:
         self.assertEqual(triggered, {"AT009", "AT010", "AT011", "AT012"})
 
     def test_thirteen_rules_marked_fixable_in_registry(self) -> None:
-        self.assertEqual(len(ALL_RULES), 20)
+        self.assertEqual(len(ALL_RULES), 21)
         fixable_ids = sorted(rule.meta.rule_id for rule in ALL_RULES if rule.meta.fixable)
         self.assertEqual(
             fixable_ids,
@@ -365,3 +365,15 @@ class OversizedMatrixRuleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MutableRefRuleTests(unittest.TestCase):
+    def test_mutable_third_party_action_refs(self):
+        for ref in ("vendor/action@main", "vendor/action/subdir@master"):
+            with self.subTest(ref=ref):
+                self.assertIn("AT022", _run_rules("jobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: " + ref + "\n"))
+
+    def test_other_action_refs_not_flagged(self):
+        for ref in ("./local", "docker://image:main", "vendor/action@v1", "vendor/action@" + "a" * 40, "actions/checkout@main"):
+            with self.subTest(ref=ref):
+                self.assertNotIn("AT022", _run_rules("jobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: " + ref + "\n"))
