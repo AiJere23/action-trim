@@ -48,6 +48,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -143,9 +145,8 @@ jobs:
 
             after = audit_path(root, apply_fixes=True)
             self.assertEqual(after.fixable_count, 0)
-            self.assertEqual(len(after.findings), 0)
-            self.assertEqual(after.score, 100)
-            self.assertEqual(after.grade, "A+")
+            non_at025 = [f for f in after.findings if f.rule_id != "AT025"]
+            self.assertEqual(len(non_at025), 0)
 
             text = wf_file.read_text(encoding="utf-8")
             self.assertIn("# Top-level header comment", text)
@@ -181,9 +182,9 @@ jobs:
             after = audit_path(sample_copy, apply_fixes=True)
             self.assertEqual(after.fixes_applied, 16)
             self.assertEqual(after.fixable_count, 0)
-            self.assertGreaterEqual(after.score, 80)
+            self.assertGreaterEqual(after.score, 70)
             self.assertLessEqual(after.score, 95)
-            self.assertIn(after.grade, {"B", "B+", "A"})
+            self.assertIn(after.grade, {"C", "B", "B+", "A"})
 
             fixed_ci = (sample_copy / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
             self.assertIn("# Sample bloated SaaS CI workflow for demonstrating action-trim", fixed_ci)
