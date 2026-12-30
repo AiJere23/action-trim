@@ -186,7 +186,7 @@ jobs:
         self.assertEqual(triggered, {"AT009", "AT010", "AT011", "AT012"})
 
     def test_twelve_rules_marked_fixable_in_registry(self) -> None:
-        self.assertEqual(len(ALL_RULES), 16)
+        self.assertEqual(len(ALL_RULES), 17)
         fixable_ids = sorted(rule.meta.rule_id for rule in ALL_RULES if rule.meta.fixable)
         self.assertEqual(
             fixable_ids,
@@ -250,6 +250,28 @@ jobs:
       - uses: actions/checkout@a5ac7e51b41094c92402da3b24376905380afc29
 """
         self.assertEqual(_run_rules(wf), set())
+
+
+
+
+class OversizedMatrixRuleTests(unittest.TestCase):
+    def test_static_matrix_boundary_and_trigger(self):
+        prefix = "on: pull_request\njobs:\n  test:\n    strategy:\n      matrix:\n"
+        twelve = "        os: [ubuntu, macos, windows]\n        version: [1, 2, 3, 4]\n"
+        fifteen = twelve.replace("1, 2, 3, 4", "1, 2, 3, 4, 5")
+        self.assertNotIn("AT020", _run_rules(prefix + twelve))
+        self.assertIn("AT020", _run_rules(prefix + fifteen))
+        self.assertNotIn("AT020", _run_rules(prefix.replace("pull_request", "push") + fifteen))
+
+    def test_block_axes_and_unknown_matrix(self):
+        prefix = "on: [push, pull_request]\njobs:\n  test:\n    strategy:\n      matrix:\n"
+        axes = "        os:\n          - ubuntu\n          - macos\n          - windows\n        version: [1, 2, 3, 4, 5]\n"
+        from action_trim.engine import audit_workflow_text
+        findings = [f for f in audit_workflow_text(prefix + axes)[1] if f.rule_id == "AT020"]
+        self.assertEqual(len(findings), 1)
+        self.assertIn("15 combinations", findings[0].message)
+        self.assertNotIn("AT020", _run_rules(prefix + axes + "        exclude:\n          - os: ubuntu\n"))
+        self.assertNotIn("AT020", _run_rules(prefix + "        os: ${{ fromJSON(inputs.os) }}\n"))
 
 
 if __name__ == "__main__":
