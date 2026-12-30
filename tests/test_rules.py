@@ -289,6 +289,38 @@ class UvCacheRuleTests(unittest.TestCase):
         findings = [f for f in audit_workflow_text(text)[1] if f.rule_id == "AT019"]
         self.assertEqual(len(findings), 1)
         self.assertIsNone(findings[0].fix)
+class RustCacheRuleTests(unittest.TestCase):
+    def test_rust_commands_and_cache_guards(self):
+        def workflow(steps):
+            return "on: pull_request\njobs:\n  rust:\n    runs-on: ubuntu-latest\n    steps:\n" + steps
+        for command in ("cargo build", "cargo test --all", "cargo +nightly clippy", "echo ready && cargo build"):
+            with self.subTest(command=command):
+                text = workflow("      - run: " + command + "\n")
+                self.assertIn("AT017", _run_rules(text))
+                for cache in ("Swatinem/rust-cache@v2", "actions/cache@v4", "actions/cache/restore@v4"):
+                    self.assertNotIn("AT017", _run_rules(text + "      - uses: " + cache + "\n"))
+        for command in ('echo "cargo build"', "cargo fmt", "echo ok # cargo test"):
+            self.assertNotIn("AT017", _run_rules(workflow("      - run: " + command + "\n")))
+
+    def test_cache_in_other_job_does_not_suppress_rust_job(self):
+        text = """\
+on: pull_request
+jobs:
+  first:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@v4
+  second:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          cargo build
+          cargo test
+"""
+        from action_trim.engine import audit_workflow_text
+        matches = [f for f in audit_workflow_text(text)[1] if f.rule_id == "AT017"]
+        self.assertEqual(len(matches), 1)
+        self.assertIn("second", matches[0].message)
 
 
 if __name__ == "__main__":

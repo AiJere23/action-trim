@@ -191,6 +191,7 @@ jobs:
 | Rule | Slug | Severity | Category | Auto-Fix | What It Catches |
 |---|---|---|---|---|---|
 | `AT019` | `uv-missing-cache` | Warning | Speed | ✅ | astral-sh/setup-uv without an explicit enable-cache setting |
+| `AT017` | `rust-missing-cache` | Warning | Speed | — | Cargo build, test or clippy jobs without a Rust or manual cache |
 
 Run `action-trim --list-rules` to view all 17 active rules in your terminal.
 

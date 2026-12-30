@@ -22,6 +22,7 @@ from action_trim.rules.at010_artifact_retention import MissingArtifactRetentionR
 from action_trim.rules.at011_outdated_action import OutdatedActionMajorRule
 from action_trim.rules.at012_docker_cache import DockerMissingGhaCacheRule
 from action_trim.rules.at019_uv_cache import UvMissingCacheRule
+from action_trim.rules.at017_rust_cache import RustMissingCacheRule
 from action_trim.rules.base import Rule
 
 ALL_RULES: List[Rule] = [
@@ -39,6 +40,7 @@ ALL_RULES: List[Rule] = [
     DockerMissingGhaCacheRule(),
     *CLAUDE_RULES,
     UvMissingCacheRule(),
+    RustMissingCacheRule(),
 ]
 
 
