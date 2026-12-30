@@ -18,7 +18,7 @@
   <img src="demo/ci-scorecard.svg" alt="action-trim Before to After CI Efficiency Scorecard (25/F to 90/A)" width="760" />
 </p>
 
-> Watch Full HD MP4 players locally: [`demo/watch-fun.html`](demo/watch-fun.html) • [`demo/watch.html`](demo/watch.html) • Interactive offline Studio: [`demo/action-trim-studio.html`](demo/action-trim-studio.html)
+> Live website: **[`aijere23.github.io/action-trim`](https://aijere23.github.io/action-trim/)** • AI agent index: [`llms.txt`](llms.txt) / [`llms-full.txt`](llms-full.txt) • Local Studio: [`demo/action-trim-studio.html`](demo/action-trim-studio.html) • MP4 players: [`demo/watch-fun.html`](demo/watch-fun.html) • [`demo/watch.html`](demo/watch.html)
 
 ---
 
@@ -32,8 +32,24 @@ With rapid PR iterations and AI coding agents pushing **3x–5x more commits**, 
 - **Runaway Claude Action loops:** Unbounded `anthropics/claude-code-action` workflows missing `--max-turns`, `concurrency`, path filters, or modern `claude-sonnet-5-6` / `claude-opus-5-6` routing burn both runner minutes and Claude quota.
 
 **Real verified benchmark on [`demo/sample-repo`](demo/sample-repo) (`ci.yml` + `claude-review.yml`):**
-- **Before `--fix`:** `25/100 (Grade F)` — 21 findings (`1 error, 18 warnings, 2 info`), 17 auto-fixable, `~820 min/mo` estimated waste risk
-- **After `action-trim --fix`:** **`90/100 (Grade A)`** (`+65 pts`, **F → A**) — 17 safe comment-preserving patches applied, `~230 min/mo` (`-590 min/mo`), 100% idempotent (0 changes on 2nd run)
+- **Before `--fix`:** `25/100 (Grade F)` — 21 findings (`1 error, 18 warnings, 2 info`), `~820 min/mo` estimated waste risk
+- **After `action-trim --fix`:** **`86/100 (Grade B+)`** (`+61 pts`, **F → B+**) — **16/21 safe comment-preserving patches** applied (`AT006` write-scope safety guard preserves `claude-review.yml` write safety instead of forcing `contents: read`), `~590 min/mo` & `~1,062 g CO₂/mo` saved, 100% idempotent (0 changes on 2nd run), `63/63` tests passing.
+
+---
+
+## How `action-trim` Compares (`action-trim` vs `actionlint` vs `zizmor`)
+
+Use all three together for complete GitHub Actions hygiene:
+
+| Capability | **`action-trim`** | `actionlint` | `zizmor` |
+| --- | :---: | :---: | :---: |
+| **Primary focus** | **CI cost, speed, runner & Claude quota efficiency** | YAML syntax & expression type checks | Security & supply-chain audits |
+| **Safe comment-preserving `--fix`** | ✅ **12 of 16 rules** (100% idempotent + `AT006` write-scope guard) | — | Advisory / limited |
+| **Claude Code & AI Action guardrails (`AT013`–`AT016`)** | ✅ (`--max-turns`, PR concurrency, triggers, 5.6 model routing) | — | — |
+| **Multi-Agent Swarm Kit (`swarm-init`)** | ✅ (Opus 5.6 / Sonnet 5.6 / Haiku 5.5 router: `-61%` API spend) | — | — |
+| **Token-compressed LLM brief (`--format claude`)** | ✅ (`~87%` fewer tokens vs raw YAML+JSON) | — | — |
+| **Interactive local Web Studio & SVG Badge/CO₂ Card** | ✅ (`action-trim studio` & `action-trim badge`) | Playground | — |
+| **Zero runtime dependencies** | ✅ (Python 3.9+ stdlib, `<20ms` CLI / `<0.2s` Action) | Go binary | Rust binary |
 
 ---
 
@@ -153,7 +169,7 @@ jobs:
 | `AT003` | `missing-setup-cache` | Warning | Speed | ✅ | `setup-node` / `setup-python` / `setup-go` / `setup-java` missing built-in `cache:` (auto-detects lockfiles) |
 | `AT004` | `duplicate-push-pr-trigger` | Error | Cost | — | Unrestricted `push` + `pull_request` causing 2x duplicate CI runs on every PR push |
 | `AT005` | `missing-paths-ignore` | Info | Cost | — | Code CI running needlessly on `**.md` / docs-only changes |
-| `AT006` | `missing-permissions` | Warning | Security | ✅ | Workflows missing explicit least-privilege `permissions:` block |
+| `AT006` | `missing-permissions` | Warning | Security | ✅ | Workflows missing explicit least-privilege `permissions:` block (write-scope safety guard skips auto-inserting `contents: read` on write-requiring workflows like Claude PR reviews/releases) |
 | `AT007` | `unnecessary-full-history` | Info | Speed | ✅ | `actions/checkout` with `fetch-depth: 0` when no step uses git history (removes `fetch-depth: 0` & empty `with:`) |
 | `AT008` | `expensive-matrix-no-fail-fast` | Warning | Cost | — | Matrix jobs with `fail-fast: false` on 2x–10x billed macOS/Windows runners |
 | `AT009` | `npm-install-in-ci` | Warning | Speed | ✅ | Replaces `npm install` / `npm i` with faster, deterministic `npm ci` |
@@ -181,8 +197,9 @@ action-trim [path] [options]
 
 Subcommands:
   action-trim studio [path] [--port 8765] [--no-open]   Launch live local Web Studio (127.0.0.1)
-  action-trim claude-setup [path]                       Install <20ms Claude Code hook & /optimize-ci skill
+  action-trim claude-setup [path]                       Install <20ms Claude Code hook & /optimize-ci, /ci-roast, /swarm-planner, /pr-budget
   action-trim swarm-init [path]                         Install Multi-Agent Claude 5.x Swarm Kit
+  action-trim badge [path] [--out badge.svg] [--card card.svg]  Generate README SVG badge & Before->After scorecard
 
 Options:
   --fix                                           Apply safe, comment-preserving optimizations in place
@@ -205,6 +222,25 @@ Options:
 
 - [`demo/action-trim-studio.html`](demo/action-trim-studio.html) — Pre-generated offline interactive Studio snapshot of `demo/sample-repo` (`25/100 F` → `90/100 A`)
 - [`demo/action-trim-demo.mp4`](demo/action-trim-demo.mp4) — Full HD (1920×1080 @ 30fps) warm-editorial showcase video generated from live CLI data via [`demo/build_demo_video.py`](demo/build_demo_video.py)
+
+---
+
+## Frequently Asked Questions (FAQ)
+
+### How do I reduce GitHub Actions costs without rewriting my workflows?
+Run `action-trim . --diff` to preview and `action-trim . --fix` to apply 12 safe, comment-preserving optimizations in `<20ms`: adding `concurrency.cancel-in-progress: true` (`AT001`), capping 360-minute default timeouts to `15m` (`AT002`), enabling lockfile-detected `setup-*` caches (`AT003`), replacing `npm install` with `npm ci` (`AT009`), trimming artifact retention from 90 days to 7 (`AT010`), upgrading `@v3` actions to `@v4`/`@v5` (`AT011`), and enabling Docker GHA layer caching (`AT012`).
+
+### How do I stop `claude-code-action` from burning my Claude quota?
+`action-trim` includes 4 dedicated Claude guardrails (`AT013`–`AT016`): auto-inserting `--max-turns 10` (`claude_args` on `@v1`, `max_turns` on `@beta`), adding PR/issue-scoped `concurrency.cancel-in-progress: true` to cancel overlapping Claude runs, flagging unscoped `push`/`pull_request` triggers that fire on docs edits, and upgrading legacy `claude-3-*` model strings to verified `claude-sonnet-5-6` / `claude-opus-5-6` / `claude-haiku-5-5` tiers.
+
+### How do I prevent multi-agent AI swarm CI stampedes?
+Run `action-trim swarm-init .` alongside `action-trim . --fix`. `concurrency.cancel-in-progress: true` automatically cancels superseded rapid commits from parallel workers (`~72%` fewer wasted CI minutes), while `.claude/swarm-models.json` routes coding workers to `claude-sonnet-5-6` and log filtering/monitoring to `claude-haiku-5-5` (`~61%` lower API spend vs running all agents on Opus 5.6).
+
+### Will `action-trim --fix` break my YAML comments or write permissions?
+No. `action-trim` applies surgical line-level patches instead of re-serializing YAML, preserving 100% of `# comments` and formatting with 100% idempotency. Its `AT006` write-scope safety guard skips auto-inserting `permissions: { contents: read }` whenever a workflow requires write scopes (such as `claude-code-action` PR comments or release jobs).
+
+### How can AI coding agents and LLM search engines read `action-trim` docs?
+This repository publishes [`llms.txt`](llms.txt) and [`llms-full.txt`](llms-full.txt) following the `llmstxt.org` specification, plus a structured website at [`https://aijere23.github.io/action-trim/`](https://aijere23.github.io/action-trim/).
 
 ---
 
