@@ -1,0 +1,36 @@
+# action-trim
+
+> Fast, zero-dependency Python 3.9+ CLI, comment-preserving auto-fixer, interactive local Web Studio, and Claude Code / Multi-Agent Swarm companion that cuts GitHub Actions runner costs and protects Anthropic Claude API/subscription quota in `<20ms`.
+
+`action-trim` is the efficiency and cost-hygiene companion to `actionlint` (syntax) and `zizmor` (security). It audits `.github/workflows/*.yml` across 16 rules (`AT001`–`AT016`), safely auto-fixes 12 of them without touching `# comments` or breaking write permissions (`AT006` write-scope safety guard), compresses audit output by ~87% for LLMs (`--format claude`), and ships a Multi-Agent Swarm Model Router (`claude-opus-5-6` / `claude-sonnet-5-6` / `claude-haiku-5-5` / `claude-fable-5-2`) that cuts swarm API spend by ~61% and CI stampede minutes by ~72%.
+
+- **Repository:** https://github.com/AiJere23/action-trim
+- **Website:** https://aijere23.github.io/action-trim/
+- **License:** MIT
+- **Runtime Dependencies:** 0 (Python 3.9+ stdlib only)
+- **Verified Benchmark (`demo/sample-repo`):** `25/100 (Grade F)` -> `86/100 (Grade B+)` with 16/21 safe auto-fixes (`-590 min/mo`, `~1,062 g CO2/mo` avoided, preserving `claude-review.yml` write safety), `63/63` tests passing.
+
+## Core Documentation
+
+- [README](https://raw.githubusercontent.com/AiJere23/action-trim/main/README.md): Overview, quick start, 16-rule table, comparison vs `actionlint` and `zizmor`, and FAQ.
+- [START_HERE](https://raw.githubusercontent.com/AiJere23/action-trim/main/START_HERE.md): Plain-language 30-second guide for first-time users and `/start` AI onboarding.
+- [Full Machine Reference (`llms-full.txt`)](https://raw.githubusercontent.com/AiJere23/action-trim/main/llms-full.txt): Complete specification of all 16 rules (`AT001`–`AT016`), CLI subcommands, safety guards, and benchmarks.
+- [Claude Models & Workflows Guide](https://raw.githubusercontent.com/AiJere23/action-trim/main/docs/CLAUDE_MODELS_AND_WORKFLOWS.md): Verified December 2026 Anthropic Claude model IDs (`claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5`, `claude-fable-5-2`) and `anthropics/claude-code-action@v1` best practices.
+- [Multi-Agent Swarms Guide](https://raw.githubusercontent.com/AiJere23/action-trim/main/docs/SWARM_WITH_NEW_MODELS.md): Tiered swarm model routing (-61% API cost) and CI stampede protection (-72% runner minutes) via `action-trim swarm-init`.
+
+## Key Source Modules
+
+- [Core Engine (`engine.py`)](https://raw.githubusercontent.com/AiJere23/action-trim/main/src/action_trim/engine.py): Workflow discovery, smooth workflow-normalized 0–100 scoring, and in-memory auditing.
+- [YAML Parser (`parser.py`)](https://raw.githubusercontent.com/AiJere23/action-trim/main/src/action_trim/parser.py): Pure-Python line-tracking, block-scalar-aware GitHub Actions YAML parser.
+- [Surgical Auto-Fixer (`fixer.py`)](https://raw.githubusercontent.com/AiJere23/action-trim/main/src/action_trim/fixer.py): Comment-preserving, 100% idempotent line patcher and unified diff previewer.
+- [Claude Quota & Routing Rules (`claude_rules.py`)](https://raw.githubusercontent.com/AiJere23/action-trim/main/src/action_trim/claude_rules.py): Rules `AT013`–`AT016` protecting `anthropics/claude-code-action` workflows.
+- [Claude Code Setup (`claude_setup.py`)](https://raw.githubusercontent.com/AiJere23/action-trim/main/src/action_trim/claude_setup.py): Installs `<20ms` `PostToolUse` hook plus `/optimize-ci`, `/ci-roast`, `/swarm-planner`, and `/pr-budget`.
+- [Multi-Agent Swarm Kit (`swarm_kit.py`)](https://raw.githubusercontent.com/AiJere23/action-trim/main/src/action_trim/swarm_kit.py): `SWARM_MODEL_ROLES`, `estimate_swarm_savings`, and `install_swarm_kit`.
+- [Interactive Local Web Studio (`studio.py`)](https://raw.githubusercontent.com/AiJere23/action-trim/main/src/action_trim/studio.py): Zero-dependency `127.0.0.1` HTTP workbench with live YAML auditing and path-traversal-protected apply.
+- [SVG Badge & Scorecard Generator (`badge.py`)](https://raw.githubusercontent.com/AiJere23/action-trim/main/src/action_trim/badge.py): Retina README badges, Before->After 800x420 SVG scorecards, and CO2 estimation (`1.8 g/min`).
+
+## Optional
+
+- [GitHub Action (`action.yml`)](https://raw.githubusercontent.com/AiJere23/action-trim/main/action.yml): Composite GitHub Action with `<0.2s` startup and SARIF / Job Summary output.
+- [Sample Bloated Repo](https://github.com/AiJere23/action-trim/tree/main/demo/sample-repo): Live demonstration workflows (`ci.yml` + `claude-review.yml`).
+- [Contributing Guide](https://raw.githubusercontent.com/AiJere23/action-trim/main/CONTRIBUTING.md): How to add a new lint rule in 1 file.

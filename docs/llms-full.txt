@@ -1,0 +1,173 @@
+# action-trim — Full Machine-Readable Reference (`llms-full.txt`)
+
+- **Project:** `action-trim`
+- **Repository:** https://github.com/AiJere23/action-trim
+- **Live Website:** https://aijere23.github.io/action-trim/
+- **Author:** AiJere23 (built in Finland)
+- **License:** MIT
+- **Language / Runtime:** Python 3.9+ standard library ONLY (0 third-party runtime dependencies)
+- **Execution Speed:** `<20ms` local CLI audit, `<0.2s` composite GitHub Action startup
+- **Test Suite:** `63/63` unit & integration tests passing; self-audit `100/100 (A+)`
+
+---
+
+## 1. Executive Summary (What `action-trim` Solves)
+
+`action-trim` is a zero-dependency linter, surgical auto-fixer, interactive local Web Studio, and Claude Code / Multi-Agent Swarm companion for GitHub Actions workflows (`.github/workflows/*.yml`).
+
+AI coding agents push 3x–5x more commits than traditional workflows, causing two compounding cost problems:
+1. **GitHub Actions Runner Waste:** 360-minute default zombie timeouts, duplicate `push` + `pull_request` runs, missing `concurrency.cancel-in-progress: true`, uncached dependencies (`setup-*`, `npm install`, Docker Buildx), 90-day artifact retention, and `fail-fast: false` on 10x-billed macOS runners.
+2. **Claude API & Subscription Quota Burn:** Unbounded `anthropics/claude-code-action` workflows missing `--max-turns`, overlapping parallel Claude sessions on rapid PR pushes, unscoped triggers running Claude on README typos, and deprecated `claude-3-*` model strings.
+
+### Verified Benchmark (`demo/sample-repo`: `ci.yml` + `claude-review.yml`)
+- **Before `action-trim --fix`:** `25/100 (Grade F)` — 21 findings, `~820 min/mo` estimated waste risk.
+- **After `action-trim --fix`:** `86/100 (Grade B+)` — **16/21 safe auto-fixes** applied in `<20ms`, `~590 min/mo` saved (`~1,062 g CO2/mo` avoided at `1.8 g/min`), 100% `# comments` preserved, 100% idempotent on second run, and **preserving write-scope safety on `claude-review.yml`** via the `AT006` write-scope safety guard (does not blindly downgrade write-requiring workflows to `contents: read`).
+
+---
+
+## 2. Positioning Comparison (`action-trim` vs `actionlint` vs `zizmor`)
+
+| Dimension | `action-trim` | `actionlint` | `zizmor` |
+| :--- | :--- | :--- | :--- |
+| **Primary Focus** | CI cost, speed, runner efficiency & Claude/AI quota hygiene | YAML syntax, expression types & shellcheck validation | GitHub Actions security & supply-chain vulnerabilities |
+| **Safe Auto-Fix (`--fix`)** | Yes — 12 of 16 rules, comment-preserving, 100% idempotent | No (diagnostics only) | Limited / advisory |
+| **Claude Code & AI Action Rules** | Yes (`AT013`–`AT016`, `claude-setup`, `--format claude`, `swarm-init`) | No | No |
+| **Interactive Web Studio** | Yes (`action-trim studio`, zero-dep local `127.0.0.1` UI + offline HTML) | Web playground | No |
+| **Token-Compressed LLM Output** | Yes (`--format claude`, ~87% fewer tokens vs raw YAML+JSON) | No | No |
+| **SVG Badge & CO2 Scorecard** | Yes (`action-trim badge --out ... --card ...`, `1.8 g CO2/min`) | No | No |
+| **Runtime Dependencies** | 0 (Python 3.9+ stdlib) | Go static binary | Rust static binary |
+| **Recommended Stack** | Run alongside `actionlint` + `zizmor` for complete syntax + security + cost coverage | Syntax gate | Security gate |
+
+---
+
+## 3. Complete Rules Catalog (16 Rules — 12 Safely Auto-Fixable)
+
+### Core GitHub Actions Efficiency Rules (`AT001`–`AT012`)
+
+1. **`AT001` (`missing-concurrency`)** — Severity: `warning` | Category: `cost` | Auto-Fix: **Yes**
+   - Detects PR and branch-push workflows missing `concurrency.cancel-in-progress: true`.
+   - Safety guards: Skips deploy/release/publish/prod workflows and defers to `AT014` on Claude/AI workflows to prevent duplicate `concurrency:` blocks.
+   - Auto-fix: Inserts top-level `concurrency:` with `group: ${{ github.workflow }}-${{ github.ref }}` and `cancel-in-progress: true`.
+
+2. **`AT002` (`missing-timeout`)** — Severity: `warning` | Category: `reliability` | Auto-Fix: **Yes**
+   - Detects jobs missing `timeout-minutes` (GitHub Actions defaults to 360 minutes / 6 hours!).
+   - Safety guards: Skips reusable workflow calls (`uses: org/repo/.github/workflows/...`).
+   - Auto-fix: Inserts `timeout-minutes: 15` under the job.
+
+3. **`AT003` (`missing-setup-cache`)** — Severity: `warning` | Category: `speed` | Auto-Fix: **Yes**
+   - Detects `actions/setup-node`, `actions/setup-python`, `actions/setup-go`, and `actions/setup-java` missing built-in `cache:`.
+   - Auto-fix: Inspects repository lockfiles (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `requirements.txt`, `pyproject.toml`, `go.sum`, `pom.xml`, `build.gradle`) and inserts the exact `cache:` parameter when unambiguous.
+
+4. **`AT004` (`duplicate-push-pr-trigger`)** — Severity: `error` | Category: `cost` | Auto-Fix: **No (manual)**
+   - Detects workflows triggering on both unrestricted `push` (no `branches`/`tags` filter) and `pull_request`, which causes 2x duplicate CI runs on every PR push.
+
+5. **`AT005` (`missing-paths-ignore`)** — Severity: `info` | Category: `cost` | Auto-Fix: **No (manual)**
+   - Detects code CI workflows running needlessly on documentation-only changes (`**.md`, `docs/**`).
+   - Safety guards: Skips docs/pages/release workflows and defers to `AT015` on Claude/AI workflows.
+
+6. **`AT006` (`missing-permissions`)** — Severity: `warning` | Category: `security` | Auto-Fix: **Yes (with write-scope safety guard)**
+   - Detects workflows missing an explicit top-level or per-job `permissions:` block.
+   - **Write-Scope Safety Guard:** Only auto-inserts `permissions: { contents: read }` when the workflow does NOT appear to require write scopes (e.g., `anthropics/claude-code-action`, release/publish/PR-comment actions). For write-requiring workflows like `claude-review.yml`, emits the warning safely as manual-only so `--fix` never breaks PR comments or releases!
+
+7. **`AT007` (`unnecessary-full-history`)** — Severity: `info` | Category: `speed` | Auto-Fix: **Yes**
+   - Detects `actions/checkout` with `fetch-depth: 0` when no step in the job uses git history (`git log`, `git diff`, `git describe`, `semantic-release`, `changesets`, etc.).
+   - Auto-fix: Removes `fetch-depth: 0` (and empty `with:` if no sibling parameters remain), preserving comments.
+
+8. **`AT008` (`expensive-matrix-no-fail-fast`)** — Severity: `warning` | Category: `cost` | Auto-Fix: **No (manual)**
+   - Detects matrix jobs with `fail-fast: false` running on 2x–10x billed `macos-*` or `windows-*` runners.
+
+9. **`AT009` (`npm-install-in-ci`)** — Severity: `warning` | Category: `speed` | Auto-Fix: **Yes**
+   - Detects bare `npm install` / `npm i` in CI `run:` blocks instead of deterministic, faster `npm ci`.
+   - Safety guards: Skips auto-fix when installing specific positional packages (e.g., `npm install lodash` or global CLI tools).
+
+10. **`AT010` (`missing-artifact-retention`)** — Severity: `warning` | Category: `cost` | Auto-Fix: **Yes**
+    - Detects `actions/upload-artifact` omitting `retention-days` (defaults to 90 days of paid storage).
+    - Auto-fix: Inserts `retention-days: 7` under `with:`.
+
+11. **`AT011` (`outdated-action-major`)** — Severity: `warning` | Category: `reliability` | Auto-Fix: **Yes**
+    - Detects outdated official `actions/*` major tags (`checkout@v3` -> `@v4`, `setup-node@v3` -> `@v4`, `setup-python@v4` -> `@v5`, `setup-go@v4` -> `@v5`, `cache@v3` -> `@v4`, `upload-artifact@v3` -> `@v4`, `download-artifact@v3` -> `@v4`).
+    - Safety guards: Never alters commit-SHA-pinned actions; preserves inline `# comments`.
+
+12. **`AT012` (`docker-missing-gha-cache`)** — Severity: `warning` | Category: `speed` | Auto-Fix: **Yes**
+    - Detects `docker/build-push-action` without `cache-from` / `cache-to`.
+    - Auto-fix: Inserts `cache-from: type=gha` and `cache-to: type=gha,mode=max` under `with:`.
+
+### Claude Code & AI Workflow Quota Rules (`AT013`–`AT016`)
+
+13. **`AT013` (`claude-action-missing-max-turns`)** — Severity: `warning` | Category: `cost` | Auto-Fix: **Yes**
+    - Detects `anthropics/claude-code-action` steps missing `--max-turns` (in `@v1` `claude_args`) or legacy `max_turns` (on `@beta`).
+    - Auto-fix: Inserts `--max-turns 10` into `claude_args` (supporting missing `claude_args`, single-line `claude_args`, and block-scalar `claude_args: |`) on `@v1`, or `max_turns: "10"` on `@beta`.
+
+14. **`AT014` (`claude-action-missing-concurrency`)** — Severity: `warning` | Category: `cost` | Auto-Fix: **Yes**
+    - Detects workflows running `anthropics/claude-code-action` (or AI PR reviewers) without `concurrency.cancel-in-progress: true`, preventing 2–3 overlapping Claude sessions on the same PR.
+    - Auto-fix: Adds PR/issue-scoped `concurrency:` (`group: claude-${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}`, `cancel-in-progress: true`) or fixes `cancel-in-progress: false`.
+
+15. **`AT015` (`claude-action-unscoped-trigger`)** — Severity: `warning` | Category: `cost` | Auto-Fix: **No (manual)**
+    - Detects Claude/AI workflows firing on unscoped `push` / `pull_request` / `pull_request_target` without `paths`/`paths-ignore`.
+    - Safety guards: Skips comment-only triggers (`issue_comment`, `pull_request_review_comment`), `paths`/`paths-ignore` workflows, tag pushes, and `types: [labeled]`.
+
+16. **`AT016` (`claude-model-routing`)** — Severity: `warning` | Category: `cost` | Auto-Fix: **Yes**
+    - Detects deprecated Claude model strings (`claude-3-*`, `claude-3-5-*`, `claude-3-7-*`, `claude-4-*`, `claude-*-5-[0-5]`, `claude-2*`) inside `with:` model/args, `env:`, or `--model` flags.
+    - Auto-fix: Upgrades cleanly to verified December 2026 canonical dateless model IDs (`claude-sonnet-5-6` for Sonnet, `claude-opus-5-6` for Opus, `claude-haiku-5-5` for Haiku), preserving inline comments. Skips unsafe auto-fix on Bedrock/Vertex ARNs and ignores comments/prose prompts.
+
+---
+
+## 4. Verified December 2026 Anthropic Claude Models & Swarm Routing
+
+`action-trim swarm-init` configures `.claude/swarm-models.json`, `.claude/skills/swarm-ci/SKILL.md`, `.claude/agents/ci-verifier.md`, and `.claude/agents/ci-triage.md`:
+
+| Swarm Role | Canonical Model ID | API Pricing (In / Out per 1M) | Cached Read | Cost vs Opus 5.6 |
+| :--- | :--- | :---: | :---: | :---: |
+| `coordinator`, `architect`, `verifier` | `claude-opus-5-6` | $4.00 / $20.00 | $0.20 | 1x (baseline) |
+| `worker` (parallel coding & tests) | `claude-sonnet-5-6` | $2.00 / $10.00 | $0.10 | 2x cheaper |
+| `monitor`, `triage`, `log-filter` | `claude-haiku-5-5` | $0.10 / $0.50 | $0.01 | 40x cheaper |
+| `migration` (deep formal refactors) | `claude-fable-5-2` | $8.00 / $40.00 | $0.20 | 2x flagship |
+
+For a default 5-worker swarm (4 pushes/worker, 8 min/job, 20 sessions/month):
+- **Tiered API Routing Savings:** `$25.80 -> $10.11/session` (**-61% API spend**, `$313.80/month` saved vs all-Opus 5.6).
+- **CI Stampede Protection:** `160 -> 45 min/session` (**-72% runner minutes**, `15` overlapping runs cancelled per session, `2,300 min/month` saved).
+
+---
+
+## 5. Complete CLI Reference
+
+```bash
+# Core auditing & auto-fixing
+action-trim [path]                          # Audit workflows (default: pretty terminal output)
+action-trim [path] --diff                   # Preview comment-preserving unified diff (read-only)
+action-trim [path] --fix                    # Apply safe, idempotent auto-fixes in place
+action-trim [path] -i / --interactive       # Interactive [y/n/a/q] fix wizard with inline diffs
+action-trim [path] --format claude          # ~87% token-compressed brief for Claude Code / LLMs
+action-trim [path] --format json|sarif|markdown|html
+action-trim [path] --open                   # Generate standalone offline HTML Studio & open in browser
+action-trim [path] --fail-on none|error|warning|info
+action-trim [path] --ignore AT005,AT007     # Ignore specific rule IDs or slugs
+action-trim [path] --github-summary         # Append Markdown report to $GITHUB_STEP_SUMMARY
+action-trim --list-rules                    # List all 16 rules
+
+# Subcommands
+action-trim studio [path] [--port 8765] [--no-open]   # Launch local 127.0.0.1 interactive Web Studio
+action-trim claude-setup [path]                       # Install <20ms PostToolUse hook + /optimize-ci, /ci-roast, /swarm-planner, /pr-budget
+action-trim swarm-init [path]                         # Install Multi-Agent Claude 5.6/5.5 Swarm Kit
+action-trim badge [path] [--out ci-badge.svg] [--card ci-scorecard.svg] [--label "CI Efficiency"]
+```
+
+### Claude Code Companion Modes (`.claude/commands/` & `.claude/skills/`)
+- `/start` — Friendly first-run onboarding card, plain-language tour, and 4 personalized missions.
+- `/optimize-ci` — 1-turn deterministic CI optimization via `--format claude` + `--fix`.
+- `/ci-roast` — Sharp, data-backed executive roast of any repo's workflows + 1-command fix.
+- `/swarm-planner` — Conflict-free tiered Opus 5.6 / Sonnet 5.6 / Haiku 5.5 swarm task planner.
+- `/pr-budget` — Pre-PR estimator for GitHub Actions minutes, CO2 (`1.8 g/min`), and Claude 5.6 tokens.
+
+---
+
+## 6. Frequently Asked Questions (Canonical Answers)
+
+- **How do I reduce GitHub Actions costs without rewriting workflows from scratch?**
+  Run `action-trim . --diff` to preview and `action-trim . --fix` to safely add `concurrency.cancel-in-progress: true`, `timeout-minutes: 15`, built-in dependency caches, `npm ci`, 7-day artifact retention, `@v4`/`@v5` action upgrades, and Docker GHA layer caching in under 20ms while preserving 100% of `# comments`.
+- **How do I stop `anthropics/claude-code-action` from burning my Claude API or subscription quota?**
+  `action-trim` enforces 4 Claude-specific guardrails (`AT013`–`AT016`): capping turns with `--max-turns 10` in `claude_args`, cancelling overlapping PR Claude sessions with PR/issue-scoped `concurrency`, flagging unscoped triggers on docs/typo edits, and upgrading legacy `claude-3-*` models to `claude-sonnet-5-6` / `claude-opus-5-6` / `claude-haiku-5-5`.
+- **How do I prevent multi-agent AI swarms from causing GitHub Actions CI stampedes?**
+  Run `action-trim swarm-init` and `action-trim . --fix`. Enforcing `concurrency.cancel-in-progress: true` cancels superseded rapid worker commits automatically (-72% wasted CI minutes), while `.claude/swarm-models.json` routes workers to `claude-sonnet-5-6` and log-filtering/monitoring to `claude-haiku-5-5` (-61% API spend vs all-Opus 5.6).
+- **Will `action-trim --fix` break my YAML comments or write permissions?**
+  No. `action-trim` uses surgical line-level patches (`FixPatch`) rather than re-serializing YAML, preserving 100% of comments and formatting. Its `AT006` write-scope safety guard explicitly skips auto-inserting `permissions: { contents: read }` on workflows that need write scopes (such as `claude-code-action` PR review or release workflows).
