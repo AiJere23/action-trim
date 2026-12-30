@@ -196,6 +196,7 @@ jobs:
 | `AT020` | `oversized-pr-matrix` | Warning | Cost | — | PR jobs with more than 12 static matrix combinations |
 | `AT025` | `checkout-persist-credentials` | Warning | Security | — | `actions/checkout` without `persist-credentials: false` in jobs that never push or release |
 | `AT022` | `unpinned-mutable-action-ref` | Warning | Security | — | Third-party actions using mutable main/master refs |
+| `AT023` | `jvm-missing-build-cache` | Warning | Speed | — | Gradle or Maven builds without dependency caching |
 
 Run `action-trim --list-rules` to view all 17 active rules in your terminal.
 

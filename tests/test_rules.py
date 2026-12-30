@@ -406,3 +406,13 @@ class MutableRefRuleTests(unittest.TestCase):
         for ref in ("./local", "docker://image:main", "vendor/action@v1", "vendor/action@" + "a" * 40, "actions/checkout@main"):
             with self.subTest(ref=ref):
                 self.assertNotIn("AT022", _run_rules("jobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: " + ref + "\n"))
+class JvmCacheTests(unittest.TestCase):
+    def test_missing_cache(self):
+        for command in ("./gradlew build","mvn test","./mvnw verify"):
+            self.assertIn("AT023", _run_rules("jobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: " + command + "\n"))
+    def test_cache_or_non_build(self):
+        prefix="jobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n"
+        for cache in ("      - uses: gradle/actions/setup-gradle@v4\n","      - uses: actions/setup-java@v4\n        with:\n          cache: maven\n","      - uses: actions/cache@v4\n"):
+            self.assertNotIn("AT023", _run_rules(prefix + cache + "      - run: mvn test\n"))
+        for command in ("echo mvn test","mvn --version","python test.py"):
+            self.assertNotIn("AT023", _run_rules(prefix + "      - run: " + command + "\n"))

@@ -27,6 +27,7 @@ from action_trim.rules.at018_cache_restore_keys import CacheMissingRestoreKeysRu
 from action_trim.rules.at020_oversized_matrix import OversizedPrMatrixRule
 from action_trim.rules.at025_persist_credentials import CheckoutPersistCredentialsRule
 from action_trim.rules.at022_mutable_ref import MutableActionRefRule
+from action_trim.rules.at023_jvm_cache import JvmMissingCacheRule
 from action_trim.rules.base import Rule
 
 ALL_RULES: List[Rule] = [
@@ -49,6 +50,7 @@ ALL_RULES: List[Rule] = [
     OversizedPrMatrixRule(),
     CheckoutPersistCredentialsRule(),
     MutableActionRefRule(),
+    JvmMissingCacheRule(),
 ]
 
 
