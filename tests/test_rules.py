@@ -43,6 +43,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -74,7 +76,7 @@ jobs:
         triggered = _run_rules(wf)
         self.assertEqual(
             triggered,
-            {"AT001", "AT002", "AT003", "AT004", "AT005", "AT006", "AT007", "AT008"},
+            {"AT001", "AT002", "AT003", "AT004", "AT005", "AT006", "AT007", "AT008", "AT025"},
         )
 
     def test_deploy_workflow_skips_concurrency_auto_cancel(self) -> None:
@@ -361,6 +363,33 @@ class OversizedMatrixRuleTests(unittest.TestCase):
         self.assertIn("15 combinations", findings[0].message)
         self.assertNotIn("AT020", _run_rules(prefix + axes + "        exclude:\n          - os: ubuntu\n"))
         self.assertNotIn("AT020", _run_rules(prefix + "        os: ${{ fromJSON(inputs.os) }}\n"))
+
+
+class CheckoutPersistCredentialsRuleTests(unittest.TestCase):
+    def test_checkout_persist_credentials(self):
+        def workflow(steps):
+            return "on: pull_request\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n" + steps
+
+        checkout = "      - uses: actions/checkout@v4\n"
+        self.assertIn("AT025", _run_rules(workflow(checkout + "      - run: make test\n")))
+        self.assertIn(
+            "AT025",
+            _run_rules(workflow(checkout + "        with:\n          persist-credentials: true\n")),
+        )
+        self.assertNotIn(
+            "AT025",
+            _run_rules(workflow(checkout + "        with:\n          persist-credentials: false\n")),
+        )
+        # Write-back jobs legitimately need the persisted credential.
+        self.assertNotIn(
+            "AT025",
+            _run_rules(workflow(checkout + "      - run: git push origin HEAD:main\n")),
+        )
+        self.assertNotIn(
+            "AT025",
+            _run_rules(workflow(checkout + "      - uses: softprops/action-gh-release@v2\n")),
+        )
+        self.assertNotIn("AT025", _run_rules(workflow("      - uses: actions/setup-python@v5\n")))
 
 
 if __name__ == "__main__":
