@@ -321,6 +321,28 @@ jobs:
         matches = [f for f in audit_workflow_text(text)[1] if f.rule_id == "AT017"]
         self.assertEqual(len(matches), 1)
         self.assertIn("second", matches[0].message)
+class CacheRestoreKeysRuleTests(unittest.TestCase):
+    def test_cache_restore_keys(self):
+        def workflow(steps):
+            return "on: pull_request\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n" + steps
+        action = "      - uses: actions/cache@v4\n"
+        self.assertIn("AT018", _run_rules(workflow(action + "        with:\n          key: exact\n")))
+        self.assertNotIn("AT018", _run_rules(workflow(action + "        with:\n          restore-keys: |\n            prefix-\n")))
+        self.assertNotIn("AT018", _run_rules(workflow(action + "        with: {restore-keys: prefix-}\n")))
+        self.assertNotIn("AT018", _run_rules(workflow(action + "        with:\n          restore-keys: ''\n")))
+        self.assertNotIn("AT018", _run_rules(workflow(action + "        with:\n          lookup-only: true\n")))
+        self.assertNotIn("AT018", _run_rules(workflow(action + "        with: *CACHE\n")))
+        self.assertIn("AT018", _run_rules(workflow(action.replace("cache@v4", "cache@v4.2.3"))))
+        self.assertNotIn("AT018", _run_rules(workflow(action.replace("cache@v4", "cache/save@v4"))))
+        self.assertNotIn("AT018", _run_rules(workflow(action.replace("cache@v4", "cache@v3"))))
+
+    def test_finding_points_at_action_and_is_not_fixable(self):
+        from action_trim.engine import audit_workflow_text
+        text = "on: pull_request\njobs:\n  build:\n    steps:\n      - uses: actions/cache@v4\n"
+        matches = [f for f in audit_workflow_text(text)[1] if f.rule_id == "AT018"]
+        self.assertEqual(len(matches), 1)
+        self.assertEqual(matches[0].line, 5)
+        self.assertIsNone(matches[0].fix)
 
 
 if __name__ == "__main__":
