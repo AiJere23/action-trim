@@ -49,7 +49,7 @@ uvx action-trim .
 # Preview comment-preserving unified diff
 uvx action-trim . --diff
 
-# Apply safe auto-fixes in place (12 of 16 rules auto-fixable)
+# Apply safe auto-fixes in place (12 of 17 rules auto-fixable)
 uvx action-trim . --fix
 
 # Step-by-step interactive terminal approval wizard [y/n/a/q]
@@ -142,7 +142,7 @@ jobs:
 
 ---
 
-## Built-In Rules (16 Rules — 12 Auto-Fixable)
+## Built-In Rules (17 Rules — 12 Auto-Fixable)
 
 ### Core GitHub Actions Efficiency Rules (`AT001`–`AT012`)
 
@@ -170,7 +170,13 @@ jobs:
 | `AT015` | `claude-action-unscoped-trigger` | Warning | Cost | — | Claude workflows firing on unscoped `push`/`pull_request` without `paths-ignore` or `@claude` comment triggers |
 | `AT016` | `claude-model-routing` | Warning | Cost | ✅ | Upgrades deprecated Claude model IDs (`claude-3-5-sonnet-*`, `claude-3-opus-*`, etc.) to `claude-sonnet-5-6` / `claude-opus-5-6` / `claude-haiku-5-5` |
 
-Run `action-trim --list-rules` to view all 16 active rules in your terminal.
+### Additional CI Efficiency Rules
+
+| Rule | Slug | Severity | Category | Auto-Fix | What It Catches |
+|---|---|---|---|---|---|
+| `AT017` | `rust-missing-cache` | Warning | Speed | — | Cargo build, test or clippy jobs without a Rust or manual cache |
+
+Run `action-trim --list-rules` to view all 17 active rules in your terminal.
 
 ---
 
@@ -195,7 +201,7 @@ Options:
   --output PATH                                   Write formatted output to file
   --github-summary                                Append Markdown report to $GITHUB_STEP_SUMMARY
   --no-color                                      Disable ANSI colors
-  --list-rules                                    List all 16 built-in rules
+  --list-rules                                    List all 17 built-in rules
   --version                                       Show version
 ```
 
