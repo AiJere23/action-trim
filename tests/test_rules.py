@@ -416,3 +416,12 @@ class JvmCacheTests(unittest.TestCase):
             self.assertNotIn("AT023", _run_rules(prefix + cache + "      - run: mvn test\n"))
         for command in ("echo mvn test","mvn --version","python test.py"):
             self.assertNotIn("AT023", _run_rules(prefix + "      - run: " + command + "\n"))
+class DeprecatedRunnerTests(unittest.TestCase):
+    def test_deprecated_labels(self):
+        for label in ("ubuntu-20.04","macos-12","macos-13","windows-2019"):
+            with self.subTest(label=label):
+                self.assertIn("AT024", _run_rules("jobs:\n  test:\n    runs-on: " + label + "\n"))
+    def test_other_labels(self):
+        for label in ("ubuntu-latest","windows-latest","macos-15","[self-hosted, ubuntu-20.04]","custom-macos-12"):
+            with self.subTest(label=label):
+                self.assertNotIn("AT024", _run_rules("jobs:\n  test:\n    runs-on: " + label + "\n"))
