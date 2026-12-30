@@ -186,7 +186,7 @@ jobs:
         self.assertEqual(triggered, {"AT009", "AT010", "AT011", "AT012"})
 
     def test_thirteen_rules_marked_fixable_in_registry(self) -> None:
-        self.assertEqual(len(ALL_RULES), 20)
+        self.assertEqual(len(ALL_RULES), 21)
         fixable_ids = sorted(rule.meta.rule_id for rule in ALL_RULES if rule.meta.fixable)
         self.assertEqual(
             fixable_ids,
@@ -365,3 +365,14 @@ class OversizedMatrixRuleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DeprecatedRunnerTests(unittest.TestCase):
+    def test_deprecated_labels(self):
+        for label in ("ubuntu-20.04","macos-12","macos-13","windows-2019"):
+            with self.subTest(label=label):
+                self.assertIn("AT024", _run_rules("jobs:\n  test:\n    runs-on: " + label + "\n"))
+    def test_other_labels(self):
+        for label in ("ubuntu-latest","windows-latest","macos-15","[self-hosted, ubuntu-20.04]","custom-macos-12"):
+            with self.subTest(label=label):
+                self.assertNotIn("AT024", _run_rules("jobs:\n  test:\n    runs-on: " + label + "\n"))

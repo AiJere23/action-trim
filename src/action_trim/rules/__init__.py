@@ -25,6 +25,7 @@ from action_trim.rules.at019_uv_cache import UvMissingCacheRule
 from action_trim.rules.at017_rust_cache import RustMissingCacheRule
 from action_trim.rules.at018_cache_restore_keys import CacheMissingRestoreKeysRule
 from action_trim.rules.at020_oversized_matrix import OversizedPrMatrixRule
+from action_trim.rules.at024_deprecated_runner import DeprecatedRunnerRule
 from action_trim.rules.base import Rule
 
 ALL_RULES: List[Rule] = [
@@ -45,6 +46,7 @@ ALL_RULES: List[Rule] = [
     RustMissingCacheRule(),
     CacheMissingRestoreKeysRule(),
     OversizedPrMatrixRule(),
+    DeprecatedRunnerRule(),
 ]
 
 

@@ -194,6 +194,7 @@ jobs:
 | `AT017` | `rust-missing-cache` | Warning | Speed | — | Cargo build, test or clippy jobs without a Rust or manual cache |
 | `AT018` | `cache-missing-restore-keys` | Warning | Speed | — | actions/cache@v4 without a restore-keys fallback |
 | `AT020` | `oversized-pr-matrix` | Warning | Cost | — | PR jobs with more than 12 static matrix combinations |
+| `AT024` | `deprecated-runner-image` | Warning | Reliability | — | Retired GitHub-hosted runner labels |
 
 Run `action-trim --list-rules` to view all 17 active rules in your terminal.
 
