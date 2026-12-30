@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import math
+import re
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Set
 
 from action_trim.fixer import compute_fixes
 from action_trim.models import AuditReport, Finding, Severity, WorkflowDoc
-from action_trim.parser import parse_workflow
+from action_trim.parser import _strip_inline_comment, parse_workflow
 from action_trim.rules import get_rules
 
 # Calibrated scoring parameters (shared with HTML Studio for 100% parity)
@@ -85,6 +86,37 @@ def compute_score_and_grade(
     return score, grade
 
 
+_IGNORE_DIRECTIVE = re.compile(r"#\s*action-trim:\s*ignore\s+(AT[0-9]{3})\s*$")
+
+
+def _is_ignored_on_line(doc: WorkflowDoc, finding: Finding) -> bool:
+    """Check the reported line and an immediately preceding standalone comment."""
+    if not 1 <= finding.line <= len(doc.lines):
+        return False
+    line = doc.lines[finding.line - 1]
+    code = _strip_inline_comment(line)
+    comment = line[len(code):].lstrip()
+    match = _IGNORE_DIRECTIVE.fullmatch(comment)
+    if match and match.group(1) == finding.rule_id:
+        return True
+    if finding.line > 1:
+        preceding = doc.lines[finding.line - 2].strip()
+        match = _IGNORE_DIRECTIVE.fullmatch(preceding)
+        return bool(match and match.group(1) == finding.rule_id)
+    return False
+
+
+def _collect_findings(doc: WorkflowDoc, ignore_ids: Optional[Set[str]]) -> List[Finding]:
+    findings = [
+        finding
+        for rule in get_rules(ignore_ids)
+        for finding in rule.check(doc)
+        if not _is_ignored_on_line(doc, finding)
+    ]
+    findings.sort(key=lambda f: (f.line, -f.severity.rank, f.rule_id))
+    return findings
+
+
 def audit_workflow_text(
     raw_text: str,
     filename: str = "ci.yml",
@@ -93,11 +125,7 @@ def audit_workflow_text(
 ) -> tuple[WorkflowDoc, List[Finding]]:
     """Parse and lint raw GitHub Actions YAML text completely in memory."""
     doc = parse_workflow(Path(filename), raw_text=raw_text, repo_root=repo_root)
-    findings: List[Finding] = []
-    for rule in get_rules(ignore_ids):
-        findings.extend(rule.check(doc))
-    findings.sort(key=lambda f: (f.line, -f.severity.rank, f.rule_id))
-    return doc, findings
+    return doc, _collect_findings(doc, ignore_ids)
 
 
 def audit_workflow(
@@ -108,11 +136,7 @@ def audit_workflow(
     """Parse and lint a single workflow file."""
     root = repo_root or infer_repo_root(workflow_path, workflow_path.parent)
     doc = parse_workflow(workflow_path, repo_root=root)
-    findings: List[Finding] = []
-    for rule in get_rules(ignore_ids):
-        findings.extend(rule.check(doc))
-    findings.sort(key=lambda f: (f.line, -f.severity.rank, f.rule_id))
-    return doc, findings
+    return doc, _collect_findings(doc, ignore_ids)
 
 
 def audit_path(

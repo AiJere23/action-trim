@@ -218,6 +218,19 @@ Options:
 
 ---
 
+### Ignore an intentional finding on one line
+
+Put `# action-trim: ignore AT005` on the line reported by the rule, or on
+the immediately preceding standalone comment line. For example:
+
+```yaml
+on: pull_request # action-trim: ignore AT005
+```
+
+Only the specified rule on that line is suppressed (including its automatic
+fix, if any); other findings still appear. Use `--ignore` for a workflow-wide
+or repository-wide rule exclusion.
+
 ## Demo Assets
 
 - [`demo/action-trim-studio.html`](demo/action-trim-studio.html) — Pre-generated offline interactive Studio snapshot of `demo/sample-repo` (`25/100 F` → `90/100 A`)
