@@ -26,6 +26,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 """
         doc, findings = audit_workflow_text(wf, filename="flow.yml")
         assert doc.trigger is not None
@@ -52,6 +54,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 """
         _, findings = audit_workflow_text(wf, filename="mixed.yml")
         self.assertEqual(findings, [])

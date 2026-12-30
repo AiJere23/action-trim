@@ -43,6 +43,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -74,7 +76,7 @@ jobs:
         triggered = _run_rules(wf)
         self.assertEqual(
             triggered,
-            {"AT001", "AT002", "AT003", "AT004", "AT005", "AT006", "AT007", "AT008"},
+            {"AT001", "AT002", "AT003", "AT004", "AT005", "AT006", "AT007", "AT008", "AT025"},
         )
 
     def test_deploy_workflow_skips_concurrency_auto_cancel(self) -> None:
@@ -186,7 +188,7 @@ jobs:
         self.assertEqual(triggered, {"AT009", "AT010", "AT011", "AT012"})
 
     def test_thirteen_rules_marked_fixable_in_registry(self) -> None:
-        self.assertEqual(len(ALL_RULES), 20)
+        self.assertEqual(len(ALL_RULES), 21)
         fixable_ids = sorted(rule.meta.rule_id for rule in ALL_RULES if rule.meta.fixable)
         self.assertEqual(
             fixable_ids,
@@ -249,6 +251,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@a5ac7e51b41094c92402da3b24376905380afc29
+        with:
+          persist-credentials: false
 """
         self.assertEqual(_run_rules(wf), set())
 
@@ -365,3 +369,14 @@ class OversizedMatrixRuleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CheckoutCredentialsTests(unittest.TestCase):
+    def test_read_only_checkout(self):
+        prefix="jobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n"
+        self.assertIn("AT025", _run_rules(prefix + "      - run: python -m unittest\n"))
+        self.assertNotIn("AT025", _run_rules(prefix + "        with:\n          persist-credentials: false\n"))
+    def test_write_jobs(self):
+        prefix="jobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n"
+        for step in ("      - run: git push origin main\n","      - run: gh release create v1\n","      - uses: softprops/action-gh-release@v2\n"):
+            self.assertNotIn("AT025", _run_rules(prefix + step))
