@@ -90,6 +90,15 @@ class MissingSetupCacheRule(Rule):
                     continue
                 if "cache" in step.with_params:
                     continue
+                # On zero-dependency Python jobs where no pip/poetry/pipenv install runs,
+                # enabling `cache: pip` actually causes actions/setup-python post-run to fail.
+                if action_name == "actions/setup-python":
+                    job_runs = " ".join(s.run or "" for s in job.steps).lower()
+                    if not any(
+                        tok in job_runs
+                        for tok in ("pip install", "pip3 install", "poetry install", "pipenv install", "uv pip", "python -m pip")
+                    ):
+                        continue
 
                 detected_val, can_fix = _detect_cache_value(action_name, doc.repo_root)
                 default_hint = detected_val or _SUPPORTED_SETUPS[action_name][0]

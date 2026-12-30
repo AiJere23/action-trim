@@ -33,7 +33,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-          cache: "pip"
 
       - name: Run unit & CLI tests
         run: PYTHONPATH=src python3 -m unittest discover -s tests -v
