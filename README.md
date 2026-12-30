@@ -195,6 +195,7 @@ jobs:
 | `AT018` | `cache-missing-restore-keys` | Warning | Speed | — | actions/cache@v4 without a restore-keys fallback |
 | `AT020` | `oversized-pr-matrix` | Warning | Cost | — | PR jobs with more than 12 static matrix combinations |
 | `AT025` | `checkout-persist-credentials` | Warning | Security | — | `actions/checkout` without `persist-credentials: false` in jobs that never push or release |
+| `AT022` | `unpinned-mutable-action-ref` | Warning | Security | — | Third-party actions using mutable main/master refs |
 
 Run `action-trim --list-rules` to view all 17 active rules in your terminal.
 
