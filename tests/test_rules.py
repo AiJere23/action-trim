@@ -186,7 +186,7 @@ jobs:
         self.assertEqual(triggered, {"AT009", "AT010", "AT011", "AT012"})
 
     def test_thirteen_rules_marked_fixable_in_registry(self) -> None:
-        self.assertEqual(len(ALL_RULES), 17)
+        self.assertEqual(len(ALL_RULES), 20)
         fixable_ids = sorted(rule.meta.rule_id for rule in ALL_RULES if rule.meta.fixable)
         self.assertEqual(
             fixable_ids,

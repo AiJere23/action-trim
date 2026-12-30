@@ -65,7 +65,7 @@ uvx action-trim .
 # Preview comment-preserving unified diff
 uvx action-trim . --diff
 
-# Apply safe auto-fixes in place (13 of 17 rules auto-fixable)
+# Apply safe auto-fixes in place (13 of 20 rules auto-fixable)
 uvx action-trim . --fix
 
 # Step-by-step interactive terminal approval wizard [y/n/a/q]
@@ -158,7 +158,7 @@ jobs:
 
 ---
 
-## Built-In Rules (17 Rules — 13 Auto-Fixable)
+## Built-In Rules (20 Rules — 13 Auto-Fixable)
 
 ### Core GitHub Actions Efficiency Rules (`AT001`–`AT012`)
 
