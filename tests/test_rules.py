@@ -185,8 +185,8 @@ jobs:
         triggered = _run_rules(wf)
         self.assertEqual(triggered, {"AT009", "AT010", "AT011", "AT012"})
 
-    def test_twelve_rules_marked_fixable_in_registry(self) -> None:
-        self.assertEqual(len(ALL_RULES), 16)
+    def test_thirteen_rules_marked_fixable_in_registry(self) -> None:
+        self.assertEqual(len(ALL_RULES), 17)
         fixable_ids = sorted(rule.meta.rule_id for rule in ALL_RULES if rule.meta.fixable)
         self.assertEqual(
             fixable_ids,
@@ -203,6 +203,7 @@ jobs:
                 "AT013",
                 "AT014",
                 "AT016",
+                "AT019",
             ],
         )
 
@@ -250,6 +251,44 @@ jobs:
       - uses: actions/checkout@a5ac7e51b41094c92402da3b24376905380afc29
 """
         self.assertEqual(_run_rules(wf), set())
+
+
+
+
+class UvCacheRuleTests(unittest.TestCase):
+    def test_preserves_explicit_settings(self):
+        prefix = "on: pull_request\njobs:\n  test:\n    steps:\n      - uses: astral-sh/setup-uv@v6\n"
+        for with_text in (
+            "        with:\n          enable-cache: true\n",
+            "        with:\n          enable-cache: false\n",
+            "        with:\n          enable-cache: ${{ inputs.use-cache }}\n",
+            "        with: {enable-cache: true}\n",
+        ):
+            self.assertNotIn("AT019", _run_rules(prefix + with_text))
+        self.assertNotIn("AT019", _run_rules(prefix.replace("astral-sh/setup-uv", "actions/setup-python")))
+
+    def test_missing_setting_fix_preserves_comments_and_is_idempotent(self):
+        from action_trim.engine import audit_workflow_text
+        from action_trim.fixer import apply_patches_to_text
+        prefix = "on: pull_request\njobs:\n  test:\n    steps:\n      - uses: astral-sh/setup-uv@v6 # tool\n"
+        for with_text in ("", "        with: # settings\n          version: 0.8 # pin\n"):
+            with self.subTest(with_text=with_text):
+                text = prefix + with_text + "      - run: uv sync\n"
+                findings = [f for f in audit_workflow_text(text)[1] if f.rule_id == "AT019"]
+                self.assertEqual(len(findings), 1)
+                self.assertIsNotNone(findings[0].fix)
+                updated = apply_patches_to_text(text, [findings[0].fix])
+                self.assertIn("          enable-cache: true", updated)
+                for line in text.splitlines():
+                    self.assertIn(line, updated.splitlines())
+                self.assertNotIn("AT019", _run_rules(updated))
+
+    def test_inline_mapping_not_rewritten(self):
+        from action_trim.engine import audit_workflow_text
+        text = "on: pull_request\njobs:\n  test:\n    steps:\n      - uses: astral-sh/setup-uv@v6\n        with: {version: 0.8}\n"
+        findings = [f for f in audit_workflow_text(text)[1] if f.rule_id == "AT019"]
+        self.assertEqual(len(findings), 1)
+        self.assertIsNone(findings[0].fix)
 
 
 if __name__ == "__main__":
