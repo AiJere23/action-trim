@@ -186,7 +186,7 @@ jobs:
         self.assertEqual(triggered, {"AT009", "AT010", "AT011", "AT012"})
 
     def test_thirteen_rules_marked_fixable_in_registry(self) -> None:
-        self.assertEqual(len(ALL_RULES), 20)
+        self.assertEqual(len(ALL_RULES), 21)
         fixable_ids = sorted(rule.meta.rule_id for rule in ALL_RULES if rule.meta.fixable)
         self.assertEqual(
             fixable_ids,
@@ -365,3 +365,15 @@ class OversizedMatrixRuleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class JvmCacheTests(unittest.TestCase):
+    def test_missing_cache(self):
+        for command in ("./gradlew build","mvn test","./mvnw verify"):
+            self.assertIn("AT023", _run_rules("jobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: " + command + "\n"))
+    def test_cache_or_non_build(self):
+        prefix="jobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n"
+        for cache in ("      - uses: gradle/actions/setup-gradle@v4\n","      - uses: actions/setup-java@v4\n        with:\n          cache: maven\n","      - uses: actions/cache@v4\n"):
+            self.assertNotIn("AT023", _run_rules(prefix + cache + "      - run: mvn test\n"))
+        for command in ("echo mvn test","mvn --version","python test.py"):
+            self.assertNotIn("AT023", _run_rules(prefix + "      - run: " + command + "\n"))
