@@ -29,6 +29,7 @@ from action_trim.rules.at025_persist_credentials import CheckoutPersistCredentia
 from action_trim.rules.at022_mutable_ref import MutableActionRefRule
 from action_trim.rules.at023_jvm_cache import JvmMissingCacheRule
 from action_trim.rules.at024_deprecated_runner import DeprecatedRunnerRule
+from action_trim.rules.at021_bun_pnpm_cache import ModernJsMissingCacheRule
 from action_trim.rules.base import Rule
 
 ALL_RULES: List[Rule] = [
@@ -53,6 +54,7 @@ ALL_RULES: List[Rule] = [
     MutableActionRefRule(),
     JvmMissingCacheRule(),
     DeprecatedRunnerRule(),
+    ModernJsMissingCacheRule(),
 ]
 
 

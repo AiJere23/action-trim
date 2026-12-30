@@ -198,6 +198,7 @@ jobs:
 | `AT022` | `unpinned-mutable-action-ref` | Warning | Security | — | Third-party actions using mutable main/master refs |
 | `AT023` | `jvm-missing-build-cache` | Warning | Speed | — | Gradle or Maven builds without dependency caching |
 | `AT024` | `deprecated-runner-image` | Warning | Reliability | — | Retired GitHub-hosted runner labels |
+| `AT021` | `js-modern-setup-missing-cache` | Warning | Speed | — | Bun and pnpm setup without dependency caching |
 
 Run `action-trim --list-rules` to view all 17 active rules in your terminal.
 

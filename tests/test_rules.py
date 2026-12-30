@@ -425,3 +425,13 @@ class DeprecatedRunnerTests(unittest.TestCase):
         for label in ("ubuntu-latest","windows-latest","macos-15","[self-hosted, ubuntu-20.04]","custom-macos-12"):
             with self.subTest(label=label):
                 self.assertNotIn("AT024", _run_rules("jobs:\n  test:\n    runs-on: " + label + "\n"))
+class ModernJsCacheTests(unittest.TestCase):
+    def test_missing_cache(self):
+        prefix="jobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n"
+        for action in ("oven-sh/setup-bun@v2","pnpm/action-setup@v4"):
+            self.assertIn("AT021", _run_rules(prefix + "      - uses: " + action + "\n"))
+            self.assertNotIn("AT021", _run_rules(prefix + "      - uses: " + action + "\n      - uses: actions/cache@v4\n"))
+    def test_pnpm_cache(self):
+        prefix="jobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: pnpm/action-setup@v4\n"
+        self.assertNotIn("AT021", _run_rules(prefix + "      - uses: actions/setup-node@v4\n        with:\n          cache: pnpm\n"))
+        self.assertIn("AT021", _run_rules(prefix + "      - uses: actions/setup-node@v4\n        with:\n          cache: npm\n"))
