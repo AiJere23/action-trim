@@ -240,6 +240,20 @@ Only the specified rule on that line is suppressed (including its automatic
 fix, if any); other findings still appear. Use `--ignore` for a workflow-wide
 or repository-wide rule exclusion.
 
+### Repository defaults
+
+Set defaults in `.action-trim.toml` at the repository root:
+
+```toml
+ignore = ["AT005", "AT007"]
+fail_on = "warning"
+```
+
+Alternatively use the same settings under `[tool.action-trim]` in `pyproject.toml`.
+A dedicated file takes precedence. CLI `--ignore` values are added to the defaults;
+an explicit `--fail-on` overrides the configured threshold. Python 3.9–3.10
+support these string and string-array options using a narrow stdlib parser.
+
 ## Demo Assets
 
 - [`demo/action-trim-studio.html`](demo/action-trim-studio.html) — Pre-generated offline interactive Studio snapshot of `demo/sample-repo` (`25/100 F` → `90/100 A`)

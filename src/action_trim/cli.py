@@ -17,6 +17,7 @@ from action_trim.badge import (
     generate_scorecard_svg,
 )
 from action_trim.claude_setup import install_claude_integration
+from action_trim.config import load_config
 from action_trim.engine import audit_path, compute_score_and_grade
 from action_trim.fixer import compute_fixes
 from action_trim.formatters import (
@@ -196,7 +197,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--fail-on",
         choices=("none", "error", "warning", "info"),
-        default="error",
+        default=None,
         help="Minimum severity level that causes a non-zero exit code (default: error).",
     )
     parser.add_argument(
@@ -430,7 +431,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"action-trim: path not found: {target}", file=sys.stderr)
         return 2
 
-    ignores = _parse_ignores(args.ignore)
+    try:
+        config = load_config(target)
+    except (OSError, ValueError) as exc:
+        print(f"action-trim: invalid configuration: {exc}", file=sys.stderr)
+        return 2
+    ignores = _parse_ignores(config.get("ignore", []) + args.ignore)
+    if args.fail_on is None:
+        args.fail_on = config.get("fail_on", "error")
 
     if args.interactive:
         return _run_interactive_wizard(target, ignores)
