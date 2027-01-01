@@ -110,6 +110,13 @@ def _build_claude_setup_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _studio_port(value: str) -> int:
+    port = int(value)
+    if not 0 <= port <= 65535:
+        raise argparse.ArgumentTypeError("port must be between 0 and 65535")
+    return port
+
+
 def _build_studio_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="action-trim studio",
@@ -126,7 +133,7 @@ def _build_studio_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--port",
-        type=int,
+        type=_studio_port,
         default=8765,
         help="Local port to bind on 127.0.0.1 (default: 8765; use 0 for an ephemeral port).",
     )
