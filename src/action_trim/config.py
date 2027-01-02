@@ -71,7 +71,13 @@ def load_config(target: Path) -> dict[str, Any]:
         data = _fallback(text, pyproject)
     else:
         parsed = tomllib.loads(text)
-        data = parsed.get("tool", {}).get("action-trim", {}) if pyproject else parsed
+        if pyproject:
+            tool = parsed.get("tool", {})
+            if not isinstance(tool, dict):
+                raise ValueError("pyproject.toml: tool must be a table")
+            data = tool.get("action-trim", {})
+        else:
+            data = parsed
     if not isinstance(data, dict):
         raise ValueError("action-trim configuration must be a table")
     ignore = data.get("ignore", [])
