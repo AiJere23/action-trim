@@ -330,7 +330,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         if not target.exists():
             print(f"action-trim: path not found: {target}", file=sys.stderr)
             return 2
-        ignores = _parse_ignores(badge_args.ignore)
+        try:
+            config = load_config(target)
+        except (OSError, ValueError) as exc:
+            print(f"action-trim: invalid configuration: {exc}", file=sys.stderr)
+            return 2
+        ignores = _parse_ignores(config.get("ignore", []) + badge_args.ignore)
         report = audit_path(target, ignore_ids=ignores, apply_fixes=False)
 
         badge_svg = generate_badge_svg(report.score, report.grade, label=badge_args.label)
